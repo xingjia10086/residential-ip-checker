@@ -8,7 +8,7 @@
 
 ## 🌐 在线演示
 
-访问：[https://YOUR_USERNAME.github.io/residential-ip-checker/](https://YOUR_USERNAME.github.io/residential-ip-checker/)
+访问：[https://xingjia10086.github.io/residential-ip-checker/](https://xingjia10086.github.io/residential-ip-checker/)
 
 ## ✨ 功能特点
 
@@ -48,7 +48,7 @@
 
 ### 方法一：在线使用（推荐）
 
-直接访问：[https://YOUR_USERNAME.github.io/residential-ip-checker/](https://YOUR_USERNAME.github.io/residential-ip-checker/)
+直接访问：[https://xingjia10086.github.io/residential-ip-checker/](https://xingjia10086.github.io/residential-ip-checker/)
 
 ### 方法二：本地部署
 
@@ -214,16 +214,17 @@ git push origin feature/AmazingFeature
 
 ## 📞 联系方式
 
-- **GitHub Issues**：[提交问题](https://github.com/YOUR_USERNAME/residential-ip-checker/issues)
-- **Pull Requests**：[贡献代码](https://github.com/YOUR_USERNAME/residential-ip-checker/pulls)
-- **Discussions**：[参与讨论](https://github.com/YOUR_USERNAME/residential-ip-checker/discussions)
+- **GitHub Issues**：[提交问题](https://github.com/xingjia10086/residential-ip-checker/issues)
+- **Pull Requests**：[贡献代码](https://github.com/xingjia10086/residential-ip-checker/pulls)
+- **Discussions**：[参与讨论](https://github.com/xingjia10086/residential-ip-checker/discussions)
 
 ## 🌟 Star History
 
 如果这个项目对你有帮助，请给一个 ⭐️ Star！
 
-[![Star History Chart](https://api.star-history.com/svg?repos=YOUR_USERNAME/residential-ip-checker&type=Date)](https://star-history.com/#YOUR_USERNAME/residential-ip-checker&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=xingjia10086E/residential-ip-checker&type=Date)](https://star-history.com/#xingjia10086/residential-ip-checker&Date)
 
 ---
 
 **Made with ❤️ by the community**
+
