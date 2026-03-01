@@ -569,7 +569,7 @@
         <div id="loadingState" class="loading-container">
             <div class="loading-spinner"></div>
             <div class="loading-text">正在从多个数据库检测您的 IP...</div>
-            <div class="loading-sub">ipwho.is · ipapi.is · proxycheck.io</div>
+            <div class="loading-sub">ipinfo.io · ipapi.is · freeipapi.com</div>
             <div class="loading-progress" id="loadingProgress"></div>
         </div>
 
@@ -598,12 +598,12 @@
 
             <div class="cards-title">📊 多源检测结果</div>
             <div class="cards-grid">
-                <div class="detection-card" id="card-ipwhois">
+                <div class="detection-card" id="card-ipinfo">
                     <div class="card-header">
-                        <div class="card-source">ipwho.is<small>IP 归属 & ISP 情报</small></div>
-                        <span class="card-badge loading" id="badge-ipwhois"><span class="mini-spinner"></span></span>
+                        <div class="card-source">ipinfo.io<small>IP 归属 & ISP 情报</small></div>
+                        <span class="card-badge loading" id="badge-ipinfo"><span class="mini-spinner"></span></span>
                     </div>
-                    <div class="card-checks" id="checks-ipwhois">
+                    <div class="card-checks" id="checks-ipinfo">
                         <div class="check-row"><span class="check-label">ISP 类型</span><span
                                 class="check-value neutral"><span class="mini-spinner"></span></span></div>
                         <div class="check-row"><span class="check-label">运营商</span><span
@@ -628,15 +628,15 @@
                     </div>
                 </div>
 
-                <div class="detection-card" id="card-proxycheck">
+                <div class="detection-card" id="card-freeipapi">
                     <div class="card-header">
-                        <div class="card-source">proxycheck.io<small>代理 & VPN 专项</small></div>
-                        <span class="card-badge loading" id="badge-proxycheck"><span class="mini-spinner"></span></span>
+                        <div class="card-source">freeipapi.com<small>代理检测 & 地理验证</small></div>
+                        <span class="card-badge loading" id="badge-freeipapi"><span class="mini-spinner"></span></span>
                     </div>
-                    <div class="card-checks" id="checks-proxycheck">
+                    <div class="card-checks" id="checks-freeipapi">
                         <div class="check-row"><span class="check-label">代理检测</span><span
                                 class="check-value neutral"><span class="mini-spinner"></span></span></div>
-                        <div class="check-row"><span class="check-label">类型</span><span
+                        <div class="check-row"><span class="check-label">运营商</span><span
                                 class="check-value neutral"><span class="mini-spinner"></span></span></div>
                     </div>
                 </div>
@@ -650,7 +650,7 @@
         </div>
 
         <div class="page-footer">
-            <p>开源项目 · 数据来源于 ipwho.is / ipapi.is / proxycheck.io · <a
+            <p>开源项目 · 数据来源于 ipinfo.io / ipapi.is / freeipapi.com · <a
                     href="https://github.com/xingjia10086/residential-ip-checker" target="_blank">GitHub</a></p>
         </div>
     </div>
@@ -661,7 +661,7 @@
 
             // ===================== State =====================
             let userIP = '';
-            const results = { ipwhois: null, ipapis: null, proxycheck: null };
+            const results = { ipinfo: null, ipapis: null, freeipapi: null };
             let completedAPIs = 0;
             const TOTAL_APIS = 3;
 
@@ -722,26 +722,28 @@
                 return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
             }
 
-            // ===================== API 1: ipwho.is =====================
-            // HTTPS, free, no key, CORS-friendly, returns full geo + ISP data
-            async function fetchIpwhois() {
+            // ===================== API 1: ipinfo.io =====================
+            // HTTPS, free 50k/month, CORS: *, returns IP + geo + org (ASN embedded in org)
+            async function fetchIpinfo() {
                 try {
-                    updateProgress('正在连接 ipwho.is...');
-                    const res = await fetchWithTimeout('https://ipwho.is/');
+                    updateProgress('正在连接 ipinfo.io...');
+                    const res = await fetchWithTimeout('https://ipinfo.io/json');
                     const d = await res.json();
-                    if (!d.success && d.success !== undefined) throw new Error(d.message || 'API error');
 
                     setIP(d.ip);
-                    const conn = d.connection || {};
-                    const isp = conn.isp || conn.org || '—';
-                    const org = (conn.org || isp || '').toLowerCase();
+                    // d.org format: "AS701 Verizon Business"
+                    const orgRaw = d.org || '';
+                    const asnMatch = orgRaw.match(/^(AS\d+)\s*(.*)/);
+                    const asn = asnMatch ? asnMatch[1] : '—';
+                    const isp = asnMatch ? asnMatch[2] : orgRaw || '—';
+                    const org = orgRaw.toLowerCase();
                     const isHosting = DC_KEYWORDS.some(kw => org.includes(kw));
                     const isRes = RES_ISPS.some(kw => org.includes(kw));
                     const loc = [d.city, d.region, d.country].filter(Boolean).join(', ') || '—';
 
-                    results.ipwhois = {
+                    results.ipinfo = {
                         ip: d.ip, location: loc, isp, org,
-                        asn: conn.asn ? `${conn.asn} ${conn.org || ''}`.trim() : '—',
+                        asn: asn !== '—' ? `${asn} ${isp}`.trim() : '—',
                         isHosting, isResidential: isRes
                     };
 
@@ -749,11 +751,11 @@
                     fillInfo('ipAddr', d.ip);
                     fillInfo('ipLocation', loc);
                     fillInfo('ipISP', isp);
-                    fillInfo('ipASN', results.ipwhois.asn);
+                    fillInfo('ipASN', results.ipinfo.asn);
 
                     // Render card
-                    setBadge('badge-ipwhois', isHosting ? 'fail' : 'pass');
-                    $('checks-ipwhois').innerHTML = `
+                    setBadge('badge-ipinfo', isHosting ? 'fail' : 'pass');
+                    $('checks-ipinfo').innerHTML = `
                 <div class="check-row"><span class="check-label">ISP 类型</span>
                     <span class="check-value ${isRes ? 'good' : (isHosting ? 'bad' : 'neutral')}">
                         ${isRes ? '🏠 住宅 ISP' : (isHosting ? '🏢 数据中心' : '❓ 未知类型')}
@@ -763,9 +765,9 @@
                 <div class="check-row"><span class="check-label">地区</span>${textVal(loc)}</div>
             `;
                 } catch (e) {
-                    console.warn('ipwho.is error:', e);
-                    results.ipwhois = { error: true };
-                    setCardError('ipwhois', 'ipwho.is');
+                    console.warn('ipinfo.io error:', e);
+                    results.ipinfo = { error: true };
+                    setCardError('ipinfo', 'ipinfo.io');
                 }
                 onComplete();
             }
@@ -816,39 +818,50 @@
                 onComplete();
             }
 
-            // ===================== API 3: proxycheck.io =====================
-            // HTTPS, free (100/day unregistered, 1000/day registered), needs IP in URL
-            async function fetchProxyCheck() {
+            // ===================== API 3: freeipapi.com =====================
+            // HTTPS, free, CORS: *, returns geo + ASN + isProxy detection
+            async function fetchFreeIpApi() {
                 try {
-                    // Wait for any other API to provide the IP first
-                    const t0 = Date.now();
-                    while (!userIP && Date.now() - t0 < 10000) await new Promise(r => setTimeout(r, 200));
-                    if (!userIP) throw new Error('无法获取 IP 地址');
+                    updateProgress('正在连接 freeipapi.com...');
+                    const res = await fetchWithTimeout('https://freeipapi.com/api/json');
+                    const d = await res.json();
 
-                    updateProgress('正在连接 proxycheck.io...');
-                    const res = await fetchWithTimeout(`https://proxycheck.io/v2/${userIP}?vpn=1&asn=1`);
-                    const data = await res.json();
+                    setIP(d.ipAddress);
+                    const isp = d.asnOrganization || '—';
+                    const org = (d.asnOrganization || '').toLowerCase();
+                    const isHosting = DC_KEYWORDS.some(kw => org.includes(kw));
+                    const isRes = RES_ISPS.some(kw => org.includes(kw));
+                    const loc = [d.cityName, d.regionName, d.countryName].filter(Boolean).join(', ') || '—';
+                    const isProxy = !!d.isProxy;
 
-                    if (data.status === 'error') throw new Error(data.message || 'API error');
-
-                    const d = data[userIP] || {};
-                    results.proxycheck = {
-                        proxy: d.proxy === 'yes',
-                        type: d.type || '—',
-                        provider: d.provider || '—'
+                    results.freeipapi = {
+                        ip: d.ipAddress, location: loc, isp, org,
+                        asn: d.asn ? `AS${d.asn} ${isp}`.trim() : '—',
+                        isHosting, isResidential: isRes, isProxy
                     };
 
-                    const pass = !results.proxycheck.proxy;
-                    setBadge('badge-proxycheck', pass ? 'pass' : 'fail');
-                    $('checks-proxycheck').innerHTML = `
-                <div class="check-row"><span class="check-label">代理检测</span>${boolCheck(results.proxycheck.proxy)}</div>
-                <div class="check-row"><span class="check-label">类型</span>${textVal(results.proxycheck.type)}</div>
-                ${results.proxycheck.provider !== '—' ? `<div class="check-row"><span class="check-label">服务商</span>${textVal(results.proxycheck.provider)}</div>` : ''}
+                    // Fill info bar as fallback
+                    fillInfo('ipAddr', d.ipAddress);
+                    fillInfo('ipLocation', loc);
+                    fillInfo('ipISP', isp);
+                    fillInfo('ipASN', results.freeipapi.asn);
+
+                    const pass = !isHosting && !isProxy;
+                    setBadge('badge-freeipapi', pass ? 'pass' : 'fail');
+                    $('checks-freeipapi').innerHTML = `
+                <div class="check-row"><span class="check-label">代理检测</span>${boolCheck(isProxy)}</div>
+                <div class="check-row"><span class="check-label">ISP 类型</span>
+                    <span class="check-value ${isRes ? 'good' : (isHosting ? 'bad' : 'neutral')}">
+                        ${isRes ? '🏠 住宅 ISP' : (isHosting ? '🏢 数据中心' : '❓ 未知类型')}
+                    </span>
+                </div>
+                <div class="check-row"><span class="check-label">运营商</span>${textVal(isp)}</div>
+                <div class="check-row"><span class="check-label">地区</span>${textVal(loc)}</div>
             `;
                 } catch (e) {
-                    console.warn('proxycheck.io error:', e);
-                    results.proxycheck = { error: true };
-                    setCardError('proxycheck', 'proxycheck.io');
+                    console.warn('freeipapi.com error:', e);
+                    results.freeipapi = { error: true };
+                    setCardError('freeipapi', 'freeipapi.com');
                 }
                 onComplete();
             }
@@ -873,10 +886,10 @@
             function renderVerdict() {
                 const reasons = [];
 
-                // ipwho.is analysis
-                if (results.ipwhois && !results.ipwhois.error) {
-                    if (results.ipwhois.isHosting) {
-                        reasons.push(`ipwho.is: ISP/组织名称 "${results.ipwhois.isp}" 含有数据中心关键词`);
+                // ipinfo.io analysis
+                if (results.ipinfo && !results.ipinfo.error) {
+                    if (results.ipinfo.isHosting) {
+                        reasons.push(`ipinfo.io: ISP/组织名称 "${results.ipinfo.isp}" 含有数据中心关键词`);
                     }
                 }
 
@@ -891,16 +904,17 @@
                         reasons.push(`ipapi.is: 公司类型为 "hosting"（机房/托管服务商）`);
                 }
 
-                // proxycheck.io analysis
-                if (results.proxycheck && !results.proxycheck.error) {
-                    if (results.proxycheck.proxy) {
-                        let msg = 'proxycheck.io: 检测到代理（proxy = yes）';
-                        if (results.proxycheck.type !== '—') msg += `，类型: ${results.proxycheck.type}`;
-                        reasons.push(msg);
+                // freeipapi.com analysis (proxy detection + cross-validation)
+                if (results.freeipapi && !results.freeipapi.error) {
+                    if (results.freeipapi.isProxy) {
+                        reasons.push('freeipapi.com: 检测到代理（isProxy = true）');
+                    }
+                    if (results.freeipapi.isHosting) {
+                        reasons.push(`freeipapi.com: ISP/组织名称 "${results.freeipapi.isp}" 含有数据中心关键词`);
                     }
                 }
 
-                const errors = [results.ipwhois, results.ipapis, results.proxycheck].filter(r => r?.error).length;
+                const errors = [results.ipinfo, results.ipapis, results.freeipapi].filter(r => r?.error).length;
                 const successes = TOTAL_APIS - errors;
 
                 if (reasons.length === 0 && successes >= 2) {
@@ -956,11 +970,10 @@
             }
 
             // ===================== Start =====================
-            // Fire all three APIs concurrently. ipwho.is and ipapi.is will resolve the IP,
-            // proxycheck.io will poll for the IP and then make its request.
-            fetchIpwhois();
+            // Fire all three APIs concurrently. All three can auto-detect the visitor's IP.
+            fetchIpinfo();
             fetchIpapiIs();
-            fetchProxyCheck();
+            fetchFreeIpApi();
 
         })();
     </script>
